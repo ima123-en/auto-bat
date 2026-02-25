@@ -1,0 +1,84 @@
+-- Auto Bat Loadstring
+local Players = game:GetService("Players")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local LocalPlayer = Players.LocalPlayer
+
+if not getgenv().SchmecktAutoBat then
+    getgenv().SchmecktAutoBat = {
+        Active = false,
+        Delay = 0.05
+    }
+end
+
+local AB = getgenv().SchmecktAutoBat
+
+local function findBatTool()
+    local character = LocalPlayer.Character
+    if not character then return nil, false end
+    local eq = character:FindFirstChild("Bat")
+    if eq and eq:IsA("Tool") then return eq, true end
+    local bp = LocalPlayer:FindFirstChild("Backpack")
+    if bp then
+        local bat = bp:FindFirstChild("Bat")
+        if bat and bat:IsA("Tool") then return bat, false end
+    end
+    return nil, false
+end
+
+local function equipBatBySlot()
+    local bp = LocalPlayer:FindFirstChild("Backpack")
+    if not bp then return end
+    local slot = 0
+    for _, tool in ipairs(bp:GetChildren()) do
+        if tool:IsA("Tool") then
+            slot = slot + 1
+            if tool.Name == "Bat" then break end
+        end
+    end
+    if slot > 0 and slot <= 9 then
+        local keys = {
+            Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, 
+            Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six, 
+            Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine
+        }
+        pcall(function()
+            VirtualInputManager:SendKeyEvent(true, keys[slot], false, game)
+            task.wait()
+            VirtualInputManager:SendKeyEvent(false, keys[slot], false, game)
+        end)
+    end
+end
+
+local function swingBat()
+    pcall(function()
+        VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 1)
+        task.wait()
+        VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 1)
+    end)
+end
+
+function AB.Enable()
+    if AB.Active then return end
+    AB.Active = true
+    
+    task.spawn(function()
+        while AB.Active do
+            task.wait(AB.Delay)
+            if not AB.Active then break end
+            local bat, isEquipped = findBatTool()
+            if bat then
+                if not isEquipped then 
+                    equipBatBySlot() 
+                else 
+                    swingBat() 
+                end
+            end
+        end
+    end)
+end
+
+function AB.Disable()
+    AB.Active = false
+end
+
+return AB
